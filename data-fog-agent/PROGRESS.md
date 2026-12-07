@@ -271,4 +271,9 @@ cookie is httpOnly on `/api/auth`.
   Production stack run locally over https://localhost (Caddy's own certificate) and torn down:
   health, login, API token, `/mcp` 401 without a token and the 7 tools with one, a tool call,
   `/login` `/chat` `/settings` 200, http redirects to https, HSTS and frame headers, `/docs` 404.
+- 2026-11-15: user guide (`docs/how-to-use.pdf`, 15 pages) and architecture write-up
+  (`../architecture/data-fog-agent-architecture.pdf`, 13 pages) rebuilt to cover every phase. Their
+  scripts now live in `docs/pdf/`; the guide's screenshots are a fresh browser run against the dev
+  stack as demo members and the admin (`docs/pdf/screenshots.mjs`). `users.md` lists only
+  questions the evals check.
 - Still open: CI has not run on GitHub yet, and an actual server.

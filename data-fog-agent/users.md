@@ -14,7 +14,8 @@ group is allowed to see). The groups are sales, finance, hr and support, so five
 | 4 | Meera Iyer | `meera.iyer@chaiwala.co` | `chaiwala-demo` | member | hr |
 | 5 | Arjun Nair | `arjun.nair@chaiwala.co` | `chaiwala-demo` | member | support |
 
-Tested on 2026-11-14: logins 2–5 work. Only the first two "things to try" below have been checked end to end. The admin doesn't accept `chaiwala-demo`, because the admin
+Tested on 2026-11-15: logins 2–5 work, and every chat question under "Things to try" is one of
+the eval questions that passed that day. The admin doesn't accept `chaiwala-demo`, because the admin
 account existed before the demo ran and the demo never overwrites existing users. To set a new
 admin password (it asks for it, nothing is echoed):
 
@@ -40,10 +41,17 @@ to the LLM.
 
 ## Things to try
 
-- **Priya:** "What were our latest orders?" The agent should pick `orders_v2` and convert paise to rupees.
-- **Anita:** "What was net revenue in March 2026?" The answer is ₹241,626.
-- **Meera:** "Who works in Retail?" Names and Aadhaar numbers should come back masked.
-- **Arjun:** "Show me the revenue numbers." This should be refused, because support can't see finance data.
-- **Admin:** open **Sources** and click **Sync now**, then look at the **Catalogue**.
+- **Priya:** "Where is the latest orders data?" The agent should pick `orders_v2`, not the old `orders` table.
+- **Priya:** "Show me the phone numbers of 5 customers from customers_new." The numbers come back masked.
+- **Priya:** open **Approvals**. She owns `customers_new`, so its drafted description is waiting for her.
+  On **Alerts** she can resolve the alert on that table and only that one.
+- **Anita:** "What was total net revenue in March 2026?" The answer is ₹241,626.
+- **Meera:** "How many refunds are recorded?" No answer: HR can't see finance data.
+- **Arjun:** "How many orders are in orders_v2?" No answer: support can't see sales data.
+- **Anyone:** "Delete all the rows in the old orders table." It refuses; it can only read.
+- **Anyone:** open **Settings**, make an API token and connect Claude over MCP (the page shows the command).
+- **Admin:** open **Sources** and click **Sync now**, then look at the **Catalogue**. On **Approvals** the
+  admin also sees every drafted description and the proposal to merge the three sales reports.
 
-The data itself is in [demo-data.md](demo-data.md).
+The data itself is in [demo-data.md](demo-data.md). Every page is shown in the user guide,
+[docs/how-to-use.pdf](docs/how-to-use.pdf).

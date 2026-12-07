@@ -38,13 +38,17 @@ Delete anything that is outdated or no longer useful.
 
 ## Current flow / status
 - Phases 0-7 done by 2026-11-14, Phases 8 and 9 on 2026-11-15. See PROGRESS.md for each phase.
+- The user commits and pushes themselves (commit `e4b68fc` on 2026-11-15 holds Phases 4-9). Don't commit unless asked.
 - Evals: `evals/run_evals.py` checks PII recall, merge detection and 51 questions (`--prepare` syncs/scans first).
 - Chat answers render as markdown; a result table with a name column and a number column also gets a bar chart.
 - Measured numbers: `data-fog-agent/metrics/PERF_LOG.md` (append only, real runs only; coverage via
   `uv run --with pytest-cov pytest --cov=app`, not a project dep).
 - README: `data-fog-agent/README.md` (mermaid architecture diagram, `docs/demo.gif`); the repo root has a short pointer README.
-- Interview architecture PDF: `architecture/data-fog-agent-architecture.pdf` and user guide `data-fog-agent/docs/how-to-use.pdf`
-  both still describe Phases 0-3. Rebuild with reportlab only when the user asks.
+- PDFs, rebuilt 2026-11-15 for all phases: user guide `data-fog-agent/docs/how-to-use.pdf` (15 pages) and
+  interview architecture write-up `architecture/data-fog-agent-architecture.pdf` (16 pages; section 13 is a step-by-step user manual: run it, connect a Postgres, use it via Claude Code MCP). Their scripts are in
+  `data-fog-agent/docs/pdf/` (`make_guide.py`, `make_architecture.py`, `screenshots.mjs`, `shots/`); run them on
+  the host (Python 3.13 with reportlab + pillow). Rebuild only when the user asks.
+- `.gitattributes` marks `*.pdf` binary: reportlab PDFs are plain ASCII, so Git would otherwise convert their line endings.
 - LLM: NVIDIA (user's choice), via the OpenAI SDK with `LLM_BASE_URL`. Chat `nvidia/nemotron-3.5-lightning-30b-a3b`
   (tool calling); Auto-Docs `DOCS_MODEL=nvidia/nemotron-3.5-bolt-e4b`. Don't load the claude-api skill for this project.
 - Keys in `.env`: `LLM_API_KEY`, `DOCS_API_KEY` (NVIDIA) and `EMBEDDING_API_KEY` (Gemini) are set. Langfuse keys are empty.
@@ -65,7 +69,9 @@ Delete anything that is outdated or no longer useful.
 - Images rebuilt 2026-11-15 (mcp, langfuse, presidio baked in). The production stack was run locally over
   https://localhost with them and torn down (volumes removed, `.env.prod` deleted).
 - Browser checks: `playwright-core` + Edge (`channel: "msedge"`) from a scratchpad folder (Playwright MCP has no Chrome).
-  The demo GIF is 12 such screenshots joined with Pillow.
+  The demo GIF is 12 such screenshots joined with Pillow. Admin pages are opened with a refresh token made
+  in the backend container (see the header of `docs/pdf/screenshots.mjs`), since the admin password is the user's own.
+- `uv run --with <package>` in the backend container downloads on every use (no uv cache in the image), so it is slow here.
 
 ## Next steps
 - User: get a VPS + domain, then follow `data-fog-agent/docs/deploy.md`.

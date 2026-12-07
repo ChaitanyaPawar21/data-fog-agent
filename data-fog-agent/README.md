@@ -70,6 +70,9 @@ docker compose exec backend uv run python /demo/generate.py
 Open http://localhost:3000, log in as the admin, and click **Sync now** on each source on the
 Sources page. Demo members (see [users.md](users.md)) log in with `chaiwala-demo`.
 
+The user guide, [docs/how-to-use.pdf](docs/how-to-use.pdf), walks through every page with
+screenshots.
+
 Chat needs `LLM_API_KEY` (any OpenAI-compatible API with tool calling; NVIDIA by default).
 Search by meaning needs `EMBEDDING_API_KEY` (Gemini by default); without it search matches
 keywords only.
@@ -112,7 +115,9 @@ frontend/           Next.js + shadcn/ui
 demo/               generate.py builds the demo company and ground_truth.yaml
 evals/              questions.yaml + run_evals.py
 infra/              Caddyfile and Postgres init scripts
-docs/               deploy guide and user guide
+docs/               deploy guide, user guide (PDF) and the scripts that build the PDFs (docs/pdf/)
+metrics/            PERF_LOG.md: every measured number and how it was measured
 ```
 
-Build notes per phase are in [PROGRESS.md](PROGRESS.md).
+Build notes per phase are in [PROGRESS.md](PROGRESS.md). How it is designed, and why, is in the
+[architecture write-up](../architecture/data-fog-agent-architecture.pdf).

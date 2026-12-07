@@ -313,3 +313,16 @@ Each entry: what broke, the options, what was chosen and why.
 **Chosen:** Moved the workflow to the root with `working-directory: data-fog-agent/...`, and added a frontend job (types, lint, build) and the eval job. The conversation is now saved together with its first answer, and the browser learns its id in the last event of the stream, so there is nothing half-made to clean up.
 
 **Why it matters:** Neither shows up in a test run: the test suite passes locally whether or not CI exists, and tests never close a tab. Both were found by asking "what happens after this leaves my machine" rather than "does it pass".
+
+## 22. Documentation two phases behind, and PDFs Git thought were text (docs)
+
+**Problem:** The user guide and the architecture write-up still described Phases 0-3 and listed everything after as "coming next", while the README claimed the lot. The scripts that built them had been left in a temp folder, which is why nobody rebuilt them. And once rebuilt, `git diff` showed line counts for the PDFs: reportlab writes PDFs as plain ASCII, so Git classed them as text and, with `autocrlf` on Windows, would rewrite their line endings on checkout. A PDF finds its objects by byte offset, so that silently damages the file.
+
+**Options:**
+- Keep rebuilding by hand from a scratch folder. That is how they went stale.
+- Generate the PDFs in CI. More moving parts, and the screenshots need a running stack with the demo data.
+- Keep the build scripts and screenshots in the repo next to the PDFs, and tell Git PDFs are binary.
+
+**Chosen:** The scripts live in `docs/pdf/` with the screenshots they use, each number in the write-up points back to `metrics/PERF_LOG.md`, and `.gitattributes` has `*.pdf binary`. The "things to try" list in `users.md` was cut down to questions the evals actually check, instead of ones that sounded right.
+
+**Why it matters:** A document that can't be rebuilt in one command goes stale, and a stale guide is worse than none because it reads as authoritative. The line-ending issue is the same lesson as CI in the wrong folder: it only shows up on someone else's machine.

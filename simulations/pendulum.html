@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Pendulum Lab</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --panel: #ffffff;
+    --ink: #1c1c1f;
+    --muted: #6b6b73;
+    --line: #dcdcd8;
+    --rod: #3f3f46;
+    --bob1: #2563eb;
+    --bob2: #dc2626;
+    --trail: rgba(220, 38, 38, 0.35);
+    --kinetic: #ea580c;
+    --potential: #0891b2;
+    --total: #1c1c1f;
+    --note: #eef4ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141416;
+      --panel: #1d1d21;
+      --ink: #ececef;
+      --muted: #9a9aa3;
+      --line: #34343a;
+      --rod: #c4c4cc;
+      --bob1: #60a5fa;
+      --bob2: #f87171;
+      --trail: rgba(248, 113, 113, 0.35);
+      --kinetic: #fb923c;
+      --potential: #22d3ee;
+      --total: #ececef;
+      --note: #1c2433;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141416; --panel: #1d1d21; --ink: #ececef; --muted: #9a9aa3; --line: #34343a;
+    --rod: #c4c4cc; --bob1: #60a5fa; --bob2: #f87171; --trail: rgba(248, 113, 113, 0.35);
+    --kinetic: #fb923c; --potential: #22d3ee; --total: #ececef; --note: #1c2433;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 16px 0 6px; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--muted); margin-bottom: 20px; }
+
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+  @media (max-width: 820px) { .lab { grid-template-columns: minmax(0, 1fr); } }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  canvas { display: block; width: 100%; }
+  #scene { aspect-ratio: 1 / 0.85; }
+  #chart { height: 160px; margin-top: 10px; }
+
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button {
+    font: inherit; font-size: 0.9rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--bob1); border-color: var(--bob1); color: #fff; }
+
+  label.slider { display: block; margin: 8px 0; font-size: 0.9rem; }
+  label.slider span { float: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  input[type="range"] { width: 100%; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; margin: 6px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; }
+  .legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .swatch { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; }
+
+  .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+  .formula {
+    font-family: "Cambria Math", Georgia, serif; font-size: 1.05rem;
+    background: var(--note); border-radius: 6px; padding: 8px 10px; margin: 8px 0; overflow-x: auto;
+  }
+  .try { border-left: 3px solid var(--bob1); padding-left: 10px; color: var(--muted); font-size: 0.92rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Double Pendulum Lab</h1>
+  <p class="lead">One pendulum hanging from another. Change the masses, lengths and starting angles, then watch how
+    the time period, the energy and the motion respond.</p>
+
+  <div class="lab">
+    <div class="card">
+      <canvas id="scene"></canvas>
+      <div class="buttons">
+        <button id="play" class="primary">Pause</button>
+        <button id="reset">Restart</button>
+        <button id="mode1">Slow mode (swing together)</button>
+        <button id="mode2">Fast mode (swing opposite)</button>
+        <button id="chaos">Big swing (chaos)</button>
+      </div>
+      <h2>Energy over time</h2>
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        <span><i class="swatch" style="background: var(--kinetic)"></i>Kinetic energy</span>
+        <span><i class="swatch" style="background: var(--potential)"></i>Potential energy</span>
+        <span><i class="swatch" style="background: var(--total)"></i>Total energy</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Settings</h2>
+        <label class="slider">Upper mass m₁ <span id="m1-out"></span>
+          <input id="m1" type="range" min="0.2" max="5" step="0.1" value="1"></label>
+        <label class="slider">Lower mass m₂ <span id="m2-out"></span>
+          <input id="m2" type="range" min="0.2" max="5" step="0.1" value="1"></label>
+        <label class="slider">Upper length L₁ <span id="L1-out"></span>
+          <input id="L1" type="range" min="0.3" max="1.5" step="0.05" value="1"></label>
+        <label class="slider">Lower length L₂ <span id="L2-out"></span>
+          <input id="L2" type="range" min="0.3" max="1.5" step="0.05" value="1"></label>
+        <label class="slider">Start angle θ₁ <span id="a1-out"></span>
+          <input id="a1" type="range" min="-180" max="180" step="0.1" value="10"></label>
+        <label class="slider">Start angle θ₂ <span id="a2-out"></span>
+          <input id="a2" type="range" min="-180" max="180" step="0.1" value="14"></label>
+        <label class="slider">Gravity g <span id="g-out"></span>
+          <input id="g" type="range" min="1" max="25" step="0.1" value="9.8"></label>
+        <label class="check"><input id="trail" type="checkbox" checked> Show the path of the lower mass</label>
+        <label class="check"><input id="twin" type="checkbox"> Mass test: run a twin with both masses × 3</label>
+      </div>
+
+      <div class="card" style="margin-top: 16px">
+        <h2>Measurements</h2>
+        <table>
+          <tr><td>Time</td><td id="time"></td></tr>
+          <tr><td>Measured period (upper arm)</td><td id="period"></td></tr>
+          <tr><td>Predicted slow-mode period</td><td id="T1"></td></tr>
+          <tr><td>Predicted fast-mode period</td><td id="T2"></td></tr>
+          <tr><td>Kinetic energy</td><td id="ke"></td></tr>
+          <tr><td>Potential energy</td><td id="pe"></td></tr>
+          <tr><td>Total energy</td><td id="total"></td></tr>
+          <tr><td>Change in total since start</td><td id="drift"></td></tr>
+          <tr><td>Mass ratio m₂ / m₁</td><td id="ratio"></td></tr>
+          <tr id="twin-row" hidden><td>Twin's total energy</td><td id="twin-total"></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="lessons">
+    <section class="card">
+      <h2>1. Time period</h2>
+      <p>A single pendulum swinging gently has one period:</p>
+      <div class="formula">T = 2π √(L / g)</div>
+      <p>A double pendulum has <b>two</b> natural ways to swing, called <b>normal modes</b>. For small swings
+        their angular frequencies ω solve:</p>
+      <div class="formula">m₁L₁L₂ ω⁴ − (m₁+m₂) g (L₁+L₂) ω² + (m₁+m₂) g² = 0,&nbsp;&nbsp; T = 2π / ω</div>
+      <p>In the <b>slow mode</b> both arms swing the same way; in the <b>fast mode</b> they swing in opposite
+        directions. Any small swing is a mix of the two, so it doesn't repeat neatly.</p>
+      <p>For big swings there is <b>no period at all</b>: the motion is chaotic and never repeats.</p>
+      <p class="try">Try: press "Slow mode": the measured period matches the prediction. Press "Fast mode": it is
+        a few percent longer, because the formula is only exact for very small swings (set θ₁ to 1° and θ₂ to the
+        same ratio to see it match). Then press "Big swing" and watch the measured period jump around.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Total energy</h2>
+      <p>Heights are measured from the lowest point each mass can reach.</p>
+      <div class="formula">KE = ½ m₁ v₁² + ½ m₂ v₂²</div>
+      <div class="formula">PE = m₁ g h₁ + m₂ g h₂</div>
+      <p>With no friction, energy moves back and forth between kinetic and potential, but the
+        <b>total stays the same</b>. That's conservation of energy, and it holds even when the motion is chaotic.</p>
+      <p>The total is set by where you let go: higher start angles mean more potential energy to begin with.</p>
+      <p class="try">Try: watch the chart. The orange and blue lines trade places while the total stays flat.
+        "Change in total since start" stays near 0 % (tiny errors come from the computer's step-by-step maths).</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Does mass matter?</h2>
+      <p>For a <b>single</b> pendulum, no: mass cancels out of the equation of motion, so a heavy and a light bob
+        swing with the same period.</p>
+      <p>For a <b>double</b> pendulum, only the <b>ratio</b> m₂ / m₁ matters:</p>
+      <ul>
+        <li>Multiply <b>both</b> masses by the same number: the motion is exactly the same, but every energy is
+          multiplied by that number.</li>
+        <li>Change <b>one</b> mass: the ratio changes, so the periods and the motion change.</li>
+      </ul>
+      <p>A heavy lower mass pulls the upper arm around more; a light one behaves almost like a single pendulum
+        hanging from a moving point.</p>
+      <p class="try">Try: tick "Mass test". The twin (dashed) has 3 × the masses: it moves exactly on top of the
+        original, but its total energy is 3 × larger. Then change only m₂ and watch the predicted periods change.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+// ---------- settings and state ----------
+const $ = (id) => document.getElementById(id);
+const DEG = Math.PI / 180;
+const TWIN_FACTOR = 3;
+
+let settings = {};
+let state = {};        // angles (rad) and angular speeds (rad/s)
+let twinState = {};
+let time = 0;
+let running = true;
+let startEnergy = 0;
+let lastUpCrossing = null;
+let measuredPeriod = null;
+let trail = [];
+let energyHistory = [];
+
+function readSettings() {
+  settings = {
+    m1: +$("m1").value, m2: +$("m2").value,
+    L1: +$("L1").value, L2: +$("L2").value,
+    g: +$("g").value,
+  };
+  $("m1-out").textContent = settings.m1.toFixed(1) + " kg";
+  $("m2-out").textContent = settings.m2.toFixed(1) + " kg";
+  $("L1-out").textContent = settings.L1.toFixed(2) + " m";
+  $("L2-out").textContent = settings.L2.toFixed(2) + " m";
+  $("g-out").textContent = settings.g.toFixed(1) + " m/s²";
+  $("a1-out").textContent = (+$("a1").value).toFixed(1) + "°";
+  $("a2-out").textContent = (+$("a2").value).toFixed(1) + "°";
+}
+
+function restart() {
+  readSettings();
+  state = { a1: $("a1").value * DEG, a2: $("a2").value * DEG, w1: 0, w2: 0 };
+  twinState = { ...state };
+  time = 0;
+  lastUpCrossing = null;
+  measuredPeriod = null;
+  trail = [];
+  energyHistory = [];
+  startEnergy = energy(state, settings).total;
+}
+
+// ---------- physics ----------
+// Angular accelerations of the two arms (standard double pendulum equations, no friction).
+function accelerations(s, p) {
+  const { m1, m2, L1, L2, g } = p;
+  const d = s.a1 - s.a2;
+  const den = 2 * m1 + m2 - m2 * Math.cos(2 * d);
+  const alpha1 = (-g * (2 * m1 + m2) * Math.sin(s.a1)
+    - m2 * g * Math.sin(s.a1 - 2 * s.a2)
+    - 2 * Math.sin(d) * m2 * (s.w2 * s.w2 * L2 + s.w1 * s.w1 * L1 * Math.cos(d))) / (L1 * den);
+  const alpha2 = (2 * Math.sin(d) * (s.w1 * s.w1 * L1 * (m1 + m2)
+    + g * (m1 + m2) * Math.cos(s.a1)
+    + s.w2 * s.w2 * L2 * m2 * Math.cos(d))) / (L2 * den);
+  return { alpha1, alpha2 };
+}
+
+// One Runge-Kutta (RK4) step: accurate enough that the total energy barely drifts.
+function step(s, p, dt) {
+  const rate = (x) => {
+    const { alpha1, alpha2 } = accelerations(x, p);
+    return { a1: x.w1, a2: x.w2, w1: alpha1, w2: alpha2 };
+  };
+  const add = (x, k, h) => ({ a1: x.a1 + k.a1 * h, a2: x.a2 + k.a2 * h, w1: x.w1 + k.w1 * h, w2: x.w2 + k.w2 * h });
+  const k1 = rate(s);
+  const k2 = rate(add(s, k1, dt / 2));
+  const k3 = rate(add(s, k2, dt / 2));
+  const k4 = rate(add(s, k3, dt));
+  const avg = (key) => (k1[key] + 2 * k2[key] + 2 * k3[key] + k4[key]) / 6;
+  return { a1: s.a1 + avg("a1") * dt, a2: s.a2 + avg("a2") * dt, w1: s.w1 + avg("w1") * dt, w2: s.w2 + avg("w2") * dt };
+}
+
+// Heights are measured from the lowest point each mass can reach.
+function energy(s, p) {
+  const { m1, m2, L1, L2, g } = p;
+  const v1sq = L1 * L1 * s.w1 * s.w1;
+  const v2sq = v1sq + L2 * L2 * s.w2 * s.w2 + 2 * L1 * L2 * s.w1 * s.w2 * Math.cos(s.a1 - s.a2);
+  const kinetic = 0.5 * m1 * v1sq + 0.5 * m2 * v2sq;
+  const h1 = L1 - L1 * Math.cos(s.a1);
+  const h2 = L1 + L2 - L1 * Math.cos(s.a1) - L2 * Math.cos(s.a2);
+  const potential = m1 * g * h1 + m2 * g * h2;
+  return { kinetic, potential, total: kinetic + potential };
+}
+
+// Small-swing normal modes: m1 L1 L2 w^4 - M g (L1+L2) w^2 + M g^2 = 0.
+// Returns each mode's period and the starting ratio theta2/theta1 that excites only that mode.
+function normalModes(p) {
+  const { m1, m2, L1, L2, g } = p;
+  const M = m1 + m2;
+  const a = m1 * L1 * L2, b = -M * g * (L1 + L2), c = M * g * g;
+  const root = Math.sqrt(b * b - 4 * a * c);
+  return [(-b - root) / (2 * a), (-b + root) / (2 * a)].map((w2) => ({
+    period: 2 * Math.PI / Math.sqrt(w2),
+    shape: (w2 * L1) / (g - w2 * L2),
+  }));
+}
+
+// The period is the time between two upward swings of the upper arm through the vertical.
+function trackPeriod(before, after) {
+  if (before.a1 < 0 && after.a1 >= 0) {
+    if (lastUpCrossing !== null) measuredPeriod = time - lastUpCrossing;
+    lastUpCrossing = time;
+  }
+}
+
+// ---------- drawing ----------
+const scene = $("scene");
+const chart = $("chart");
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function fitCanvas(canvas) {
+  const ratio = window.devicePixelRatio || 1;
+  const { width, height } = canvas.getBoundingClientRect();
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return { ctx, width, height };
+}
+
+function bobPositions(s, p, originX, originY, scale) {
+  const x1 = originX + p.L1 * scale * Math.sin(s.a1);
+  const y1 = originY + p.L1 * scale * Math.cos(s.a1);
+  const x2 = x1 + p.L2 * scale * Math.sin(s.a2);
+  const y2 = y1 + p.L2 * scale * Math.cos(s.a2);
+  return { x1, y1, x2, y2 };
+}
+
+function bobRadius(mass) {
+  return 6 + 5 * Math.sqrt(mass);  // bigger mass, bigger bob (area grows with mass)
+}
+
+function drawScene() {
+  const { ctx, width, height } = fitCanvas(scene);
+  ctx.clearRect(0, 0, width, height);
+  const originX = width / 2;
+  const originY = height * 0.45;
+  // Fit the current pendulum, but never zoom in past 2 m so short arms still look short.
+  const scale = (Math.min(width, height) * 0.44) / Math.max(settings.L1 + settings.L2, 2);
+  const { x1, y1, x2, y2 } = bobPositions(state, settings, originX, originY, scale);
+
+  if ($("trail").checked && trail.length > 1) {
+    ctx.strokeStyle = css("--trail");
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    trail.forEach(([tx, ty], i) => {
+      const px = originX + tx * scale, py = originY + ty * scale;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = css("--muted");
+  ctx.fillRect(originX - 30, originY - 3, 60, 3);
+
+  ctx.strokeStyle = css("--rod");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(originX, originY);
+  ctx.lineTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  drawBob(ctx, x1, y1, bobRadius(settings.m1), css("--bob1"));
+  drawBob(ctx, x2, y2, bobRadius(settings.m2), css("--bob2"));
+
+  if ($("twin").checked) {
+    const twin = bobPositions(twinState, settings, originX, originY, scale);
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = css("--ink");
+    ctx.lineWidth = 1.5;
+    for (const [x, y, m] of [[twin.x1, twin.y1, settings.m1], [twin.x2, twin.y2, settings.m2]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, bobRadius(m * TWIN_FACTOR), 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  ctx.fillStyle = css("--muted");
+  ctx.font = "13px system-ui, sans-serif";
+  ctx.fillText(`m₁ = ${settings.m1.toFixed(1)} kg`, 12, 20);
+  ctx.fillText(`m₂ = ${settings.m2.toFixed(1)} kg`, 12, 38);
+}
+
+function drawBob(ctx, x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+const CHART_SECONDS = 15;
+
+function drawChart() {
+  const { ctx, width, height } = fitCanvas(chart);
+  ctx.clearRect(0, 0, width, height);
+  ctx.strokeStyle = css("--line");
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+  if (energyHistory.length < 2) return;
+
+  const maxEnergy = Math.max(startEnergy, ...energyHistory.map((e) => Math.max(e.kinetic, e.potential))) * 1.1 || 1;
+  const startTime = Math.max(0, time - CHART_SECONDS);
+  const px = (t) => ((t - startTime) / CHART_SECONDS) * width;
+  const py = (e) => height - 6 - (e / maxEnergy) * (height - 12);
+
+  for (const [key, color] of [["kinetic", "--kinetic"], ["potential", "--potential"], ["total", "--total"]]) {
+    ctx.strokeStyle = css(color);
+    ctx.lineWidth = key === "total" ? 2.5 : 1.5;
+    ctx.beginPath();
+    energyHistory.forEach((e, i) => (i === 0 ? ctx.moveTo(px(e.t), py(e[key])) : ctx.lineTo(px(e.t), py(e[key]))));
+    ctx.stroke();
+  }
+  ctx.fillStyle = css("--muted");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText(`last ${CHART_SECONDS} s, top = ${maxEnergy.toFixed(2)} J`, 8, 16);
+}
+
+function showNumbers() {
+  const e = energy(state, settings);
+  const [slow, fast] = normalModes(settings);
+  $("time").textContent = time.toFixed(1) + " s";
+  $("period").textContent = measuredPeriod === null ? "waiting…" : measuredPeriod.toFixed(2) + " s";
+  $("T1").textContent = slow.period.toFixed(2) + " s";
+  $("T2").textContent = fast.period.toFixed(2) + " s";
+  $("ke").textContent = e.kinetic.toFixed(3) + " J";
+  $("pe").textContent = e.potential.toFixed(3) + " J";
+  $("total").textContent = e.total.toFixed(3) + " J";
+  $("drift").textContent = startEnergy > 0 ? ((e.total - startEnergy) / startEnergy * 100).toFixed(3) + " %" : "–";
+  $("ratio").textContent = (settings.m2 / settings.m1).toFixed(2);
+  $("twin-row").hidden = !$("twin").checked;
+  const twinParams = { ...settings, m1: settings.m1 * TWIN_FACTOR, m2: settings.m2 * TWIN_FACTOR };
+  $("twin-total").textContent = energy(twinState, twinParams).total.toFixed(3) + ` J (${TWIN_FACTOR} ×)`;
+}
+
+// ---------- main loop ----------
+const SUBSTEPS = 20;
+let lastFrame = performance.now();
+
+function frame(now) {
+  const elapsed = Math.min((now - lastFrame) / 1000, 0.05);  // don't jump after a hidden tab
+  lastFrame = now;
+
+  if (running) {
+    const dt = elapsed / SUBSTEPS;
+    const twinParams = { ...settings, m1: settings.m1 * TWIN_FACTOR, m2: settings.m2 * TWIN_FACTOR };
+    for (let i = 0; i < SUBSTEPS; i++) {
+      const before = state;
+      state = step(state, settings, dt);
+      twinState = step(twinState, twinParams, dt);
+      time += dt;
+      trackPeriod(before, state);
+    }
+    const { L1, L2 } = settings;
+    trail.push([L1 * Math.sin(state.a1) + L2 * Math.sin(state.a2), L1 * Math.cos(state.a1) + L2 * Math.cos(state.a2)]);
+    if (trail.length > 600) trail.shift();
+    energyHistory.push({ t: time, ...energy(state, settings) });
+    while (energyHistory.length && energyHistory[0].t < time - CHART_SECONDS) energyHistory.shift();
+  }
+
+  drawScene();
+  drawChart();
+  showNumbers();
+  requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+function setStartAngles(a1, a2) {
+  $("a1").value = a1;
+  $("a2").value = Math.max(-180, Math.min(180, a2));
+  restart();
+}
+
+$("play").onclick = () => {
+  running = !running;
+  $("play").textContent = running ? "Pause" : "Play";
+};
+$("reset").onclick = restart;
+$("mode1").onclick = () => setStartAngles(8, 8 * normalModes(settings)[0].shape);
+$("mode2").onclick = () => setStartAngles(8, 8 * normalModes(settings)[1].shape);
+$("chaos").onclick = () => setStartAngles(120, -20);
+for (const id of ["m1", "m2", "L1", "L2", "a1", "a2", "g"]) $(id).addEventListener("input", restart);
+
+restart();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

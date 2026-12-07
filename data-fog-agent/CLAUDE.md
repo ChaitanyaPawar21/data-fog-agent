@@ -22,6 +22,9 @@ Progress per phase is in `PROGRESS.md`.
   and worker containers (the image sets `UV_NO_SYNC=1`, so `uv run` never installs by itself),
   and `docker compose build backend worker` to bake it into the image.
 - MCP: `/mcp`, with an API token from the Settings page. Evals: `uv run python /evals/run_evals.py`.
+- PDFs (on the host, needs `reportlab` and `pillow`): `python docs/pdf/make_guide.py docs/how-to-use.pdf`
+  and `python docs/pdf/make_architecture.py ../architecture/data-fog-agent-architecture.pdf`.
+  Screenshots for the guide come from `docs/pdf/screenshots.mjs`.
 - After `docker compose up`, sync the demo sources from the Sources page (admin) or wait for the
   6-hourly cron. Embeddings need `EMBEDDING_API_KEY` (Gemini) in `.env`; without it they're skipped.
 - New frontend route folders aren't always noticed by the dev server on Windows mounts:

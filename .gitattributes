@@ -1,0 +1,3 @@
+# reportlab writes PDFs as plain ASCII, so Git takes them for text and would rewrite their
+# line endings on Windows, which breaks the offsets inside the file.
+*.pdf binary
